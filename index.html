@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가이드 영상 진행 현황</title>
+<style>
+body{margin:0;background:#fff;font-family:Roboto,"Malgun Gothic",Arial,sans-serif;font-size:13px;color:#181c1f}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 14px;background:#f8fafd;border-bottom:1px solid #c4c7c5}
+.bar b{font-size:15px;margin-right:auto}
+.btns{display:flex;gap:6px;align-items:center}
+.btns button{font:inherit;padding:5px 10px;border:1px solid #c4c7c5;border-radius:4px;background:#fff;cursor:pointer}
+#saveStatus{font-size:12px;color:#2563eb;font-weight:700}
+.wrap{padding:16px;overflow-x:auto}
+.ttl{font-size:14pt;font-weight:bold;margin:8px 0 6px;padding-bottom:4px;border-bottom:1px solid #74777e;max-width:690px}
+table{border-collapse:collapse;table-layout:fixed;margin-bottom:28px}
+td{padding:2px 5px;height:24px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #e3e6ea}
+td:focus{outline:2px solid #1a73e8;outline-offset:-2px;white-space:normal}
+.sum td{height:31px}
+.s2,.s3,.s4{background:#415f91;color:#fff;font-weight:bold}.s2{text-align:center}.s3{text-align:right}
+.s5,.s8,.s11,.s14{text-align:center;font-weight:bold}.s6,.s9,.s12,.s15{text-align:right}
+.s8,.s9,.s10{background:#f8f8ff}.s11,.s12,.s13{border-bottom:2px solid #415f91}
+.s14,.s15,.s16{background:#dae1f8;font-weight:bold;border-bottom:1px solid #74777e}
+.s7,.s10,.s13,.s16{white-space:normal}
+.s17{background:#cfe2f3}.s18{text-align:right}.s20 a{color:#1155cc;text-decoration:underline}
+.s23{background:#ffe599}.s24{background:#ff0000}
+.prog td.memo{border:none}.prog td.memo.s24{border:1px solid #e3e6ea}
+.note{color:#000;font-size:13px}
+.row-del{cursor:pointer;color:#bbb;padding-left:4px}
+</style></head><body>
+<div class="bar"><b>가이드 영상 진행 현황</b><div class="btns"><span id="saveStatus">불러오는 중…</span><button onclick="addRow()">+ 행 추가</button><button onclick="delRow()">선택 행 삭제</button></div></div>
+<div class="wrap" id="captureRoot"><p style="padding:40px;text-align:center;color:#888">불러오는 중…</p></div>
+<script>
+  const API='https://script.google.com/macros/s/AKfycbyHAQCuAXyAOLr1A-9Eu1OScIJZenwZ7C0Lryd0Pg3rYQ3V5tPDj3bYCeHj1ogIK4VdHQ/exec';
+  function api(body){
+    return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+      .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+  }
+  let curVersion=0, saveTimer=null, saving=false, dirty=false, lastCell=null;
+  function setStatus(m){ document.getElementById('saveStatus').textContent=m; }
+  function rootHtml(){ const c=document.getElementById('captureRoot').cloneNode(true); c.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable')); return c.innerHTML; }
+  function makeEditable(){ document.querySelectorAll('#captureRoot td, #captureRoot .ttl, #captureRoot .note').forEach(e=>e.setAttribute('contenteditable','true')); }
+  function scheduleSave(){ dirty=true; setStatus('저장 대기…'); clearTimeout(saveTimer); saveTimer=setTimeout(doSave,1200); }
+  function doSave(force){
+    if(saving){ clearTimeout(saveTimer); saveTimer=setTimeout(doSave,800); return; }
+    saving=true; dirty=false; setStatus('저장 중…');
+    api({action:'save',html:rootHtml(),baseVersion:curVersion,force:!!force}).then(r=>{
+      saving=false;
+      if(r.ok){ curVersion=r.version; setStatus('저장됨 · '+r.savedAt); if(dirty) scheduleSave(); }
+      else if(r.conflict){ setStatus('다른 곳에서 먼저 저장됨');
+        if(confirm('다른 창에서 먼저 저장한 내용이 있습니다.\n[확인] 내 화면 내용으로 덮어쓰기\n[취소] 최신 내용 불러오기 (내 변경은 사라짐)')) doSave(true); else loadLatest(); }
+      else setStatus('저장 실패: '+(r.error||''));
+    }).catch(e=>{ saving=false; dirty=true; setStatus('저장 실패: '+e.message); });
+  }
+  function loadLatest(){
+    setStatus('불러오는 중…');
+    api({action:'load'}).then(r=>{
+      if(r.html) document.getElementById('captureRoot').innerHTML=r.html;
+      curVersion=r.version; makeEditable();
+      setStatus(r.version?('저장됨 · '+r.savedAt):'아직 저장 전');
+    }).catch(e=>setStatus('불러오기 실패: '+e.message));
+  }
+  document.addEventListener('focusin',e=>{ const td=e.target.closest&&e.target.closest('#progTable td'); if(td) lastCell=td; });
+  function addRow(){
+    const t=document.getElementById('progTable'); if(!t) return;
+    const last=t.rows[t.rows.length-1]; const tr=last.cloneNode(true);
+    [...tr.cells].forEach((c,i)=>{ c.textContent=''; if(i===0) c.className='memo'; else if(c.classList.contains('s23')) c.classList.remove('s23'); });
+    tr.cells[1].textContent=String(t.rows.length); t.tBodies[0].appendChild(tr); makeEditable(); scheduleSave();
+  }
+  function delRow(){
+    if(!lastCell) return alert('지울 행의 칸을 먼저 누르세요.');
+    const tr=lastCell.parentElement; if(tr.classList.contains('head')) return;
+    if(!confirm('No. '+tr.cells[1].textContent+' 행을 지울까요?')) return;
+    tr.remove(); lastCell=null; scheduleSave();
+  }
+  document.addEventListener('input',e=>{ if(e.target.closest('#captureRoot')) scheduleSave(); });
+  window.addEventListener('beforeunload',e=>{ if(dirty||saving){ e.preventDefault(); e.returnValue=''; } });
+  loadLatest();
+</script></body></html>
