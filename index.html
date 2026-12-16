@@ -1,76 +1,275 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>가이드 영상 진행 현황</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/css/tabulator_simple.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.css">
 <style>
-body{margin:0;background:#fff;font-family:Roboto,"Malgun Gothic",Arial,sans-serif;font-size:13px;color:#181c1f}
-.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 14px;background:#f8fafd;border-bottom:1px solid #c4c7c5}
-.bar b{font-size:15px;margin-right:auto}
-.btns{display:flex;gap:6px;align-items:center}
-.btns button{font:inherit;padding:5px 10px;border:1px solid #c4c7c5;border-radius:4px;background:#fff;cursor:pointer}
-#saveStatus{font-size:12px;color:#2563eb;font-weight:700}
-.wrap{padding:16px;overflow-x:auto}
-.ttl{font-size:14pt;font-weight:bold;margin:8px 0 6px;padding-bottom:4px;border-bottom:1px solid #74777e;max-width:690px}
-table{border-collapse:collapse;table-layout:fixed;margin-bottom:28px}
-td{padding:2px 5px;height:24px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #e3e6ea}
-td:focus{outline:2px solid #1a73e8;outline-offset:-2px;white-space:normal}
-.sum td{height:31px}
-.s2,.s3,.s4{background:#415f91;color:#fff;font-weight:bold}.s2{text-align:center}.s3{text-align:right}
-.s5,.s8,.s11,.s14{text-align:center;font-weight:bold}.s6,.s9,.s12,.s15{text-align:right}
-.s8,.s9,.s10{background:#f8f8ff}.s11,.s12,.s13{border-bottom:2px solid #415f91}
-.s14,.s15,.s16{background:#dae1f8;font-weight:bold;border-bottom:1px solid #74777e}
-.s7,.s10,.s13,.s16{white-space:normal}
-.s17{background:#cfe2f3}.s18{text-align:right}.s20 a{color:#1155cc;text-decoration:underline}
-.s23{background:#ffe599}.s24{background:#ff0000}
-.prog td.memo{border:none}.prog td.memo.s24{border:1px solid #e3e6ea}
-.note{color:#000;font-size:13px}
-.row-del{cursor:pointer;color:#bbb;padding-left:4px}
+body{font-family:"Pretendard","Malgun Gothic",Roboto,Arial,sans-serif;font-size:13px;background:#f6f8fb}
+.topbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e6e8eb}
+.topbar .inner{display:flex;gap:10px;align-items:center;padding:10px 20px}
+.topbar h1{font-size:17px;margin:0 auto 0 0;font-weight:700}
+#saveStatus{font-size:12px;color:#206bc4;font-weight:600}
+.page{padding:18px 20px 40px;max-width:1700px;margin:0 auto}
+.kpi .card-body{padding:14px 16px}
+.kpi .num{font-size:28px;font-weight:700;line-height:1.1}
+.kpi .sub{color:#6c7a91;font-size:12px}
+.kpi .lbl{font-size:12px;color:#6c7a91;font-weight:600}
+.badge-st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
+.st-done{background:#d3f4e1;color:#11753c}.st-doing{background:#ffe8c7;color:#a25a00}.st-plan{background:#e6e9f0;color:#4a5568}
+.st-pub{background:#d8e8ff;color:#1554b5}.st-unl{background:#efe2ff;color:#6b2fb3}.st-none{background:#f1f3f5;color:#868e96}
+.st-ai{background:#fff0f6;color:#c2255c}
+.tabulator{font-size:12.5px;border:none;background:#fff}
+.tabulator .tabulator-header{background:#f3f6fa;border-bottom:1px solid #dde2e8}
+.tabulator .tabulator-header .tabulator-col{background:#f3f6fa}
+.tabulator-row .tabulator-cell{padding:6px 8px;border-right:1px solid #f0f2f5}
+.tabulator-row.flagged{box-shadow:inset 4px 0 0 #e03131}
+.tabulator-row.tabulator-group{background:#f8fafc;font-weight:700}
+.yt{display:flex;gap:6px;align-items:center}.yt img{width:56px;height:32px;object-fit:cover;border-radius:3px}
+.yt a{color:#206bc4;text-decoration:none;font-size:11.5px}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.kcol{background:#eef1f5;border-radius:8px;padding:10px;min-height:200px}
+.kcol h3{font-size:13px;margin:2px 4px 10px;display:flex;justify-content:space-between}
+.kcard{background:#fff;border-radius:6px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:grab}
+.kcard .t{font-weight:700;margin-bottom:4px}.kcard .m{color:#6c7a91;font-size:11.5px}
+.kcard .progress{height:5px;margin-top:8px}
+.kcard.flagged{border-left:4px solid #e03131}
+.kcard img{width:96px;border-radius:4px;margin-top:8px}
+.note{color:#6c7a91;font-size:12px;margin-top:12px}
+.gantt-wrap{overflow-x:auto}
+.gantt .bar-label{font-size:11px}
+.empty{padding:30px;text-align:center;color:#868e96}
 </style></head><body>
-<div class="bar"><b>가이드 영상 진행 현황</b><div class="btns"><span id="saveStatus">불러오는 중…</span><button onclick="addRow()">+ 행 추가</button><button onclick="delRow()">선택 행 삭제</button></div></div>
-<div class="wrap" id="captureRoot"><p style="padding:40px;text-align:center;color:#888">불러오는 중…</p></div>
+<div class="topbar"><div class="inner">
+  <h1>가이드 영상 진행 현황</h1>
+  <span id="saveStatus">불러오는 중…</span>
+  <button class="btn btn-sm" onclick="addRow()">+ 영상 추가</button>
+  <button class="btn btn-sm" onclick="delSelected()">선택 삭제</button>
+  <button class="btn btn-sm" onclick="table&&table.download('csv','가이드영상현황.csv',{bom:true})">CSV</button>
+</div></div>
+
+<div class="page">
+  <div class="row g-3 mb-3">
+    <div class="col-md-9"><div class="row g-3" id="kpis"></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body" style="padding:10px;height:132px"><canvas id="donut"></canvas></div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <ul class="nav nav-tabs card-header-tabs" id="tabs">
+        <li class="nav-item"><a class="nav-link active" href="#" data-v="table">표</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-v="kanban">칸반</a></li>
+        <li class="nav-item"><a class="nav-link" href="#" data-v="gantt">일정표</a></li>
+      </ul>
+      <div class="ms-auto d-flex gap-2" id="tableTools">
+        <input class="form-control form-control-sm" style="width:180px" placeholder="제목·담당자 검색" oninput="table.setFilter(globalFilter,this.value)">
+        <label class="form-check form-switch m-0 mt-1"><input class="form-check-input" type="checkbox" id="grp" onchange="table.setGroupBy(this.checked?'status':false)"><span class="form-check-label">구분별 묶기</span></label>
+      </div>
+    </div>
+    <div class="card-body p-0">
+      <div id="v-table"><div id="grid"></div></div>
+      <div id="v-kanban" class="p-3" hidden><div class="kanban" id="kanban"></div></div>
+      <div id="v-gantt" class="p-3" hidden>
+        <div class="d-flex gap-2 mb-2"><button class="btn btn-sm" onclick="ganttMode('Week')">주</button><button class="btn btn-sm" onclick="ganttMode('Month')">월</button></div>
+        <div class="gantt-wrap"><svg id="gantt"></svg></div>
+        <div class="note">막대 = 시작일(촬영·대본 전달) → 완료일. 막대 끝의 ▶ 표시는 업로드일입니다. 시작일·완료일이 없는 영상은 일정표에 나오지 않습니다.</div>
+      </div>
+    </div>
+  </div>
+  <p class="note" id="note" contenteditable="true"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
 <script>
-  const API='https://script.google.com/macros/s/AKfycbyHAQCuAXyAOLr1A-9Eu1OScIJZenwZ7C0Lryd0Pg3rYQ3V5tPDj3bYCeHj1ogIK4VdHQ/exec';
-  function api(body){
-    return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-      .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
-  }
-  let curVersion=0, saveTimer=null, saving=false, dirty=false, lastCell=null;
-  function setStatus(m){ document.getElementById('saveStatus').textContent=m; }
-  function rootHtml(){ const c=document.getElementById('captureRoot').cloneNode(true); c.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable')); return c.innerHTML; }
-  function makeEditable(){ document.querySelectorAll('#captureRoot td, #captureRoot .ttl, #captureRoot .note').forEach(e=>e.setAttribute('contenteditable','true')); }
-  function scheduleSave(){ dirty=true; setStatus('저장 대기…'); clearTimeout(saveTimer); saveTimer=setTimeout(doSave,1200); }
-  function doSave(force){
-    if(saving){ clearTimeout(saveTimer); saveTimer=setTimeout(doSave,800); return; }
-    saving=true; dirty=false; setStatus('저장 중…');
-    api({action:'save',html:rootHtml(),baseVersion:curVersion,force:!!force}).then(r=>{
-      saving=false;
-      if(r.ok){ curVersion=r.version; setStatus('저장됨 · '+r.savedAt); if(dirty) scheduleSave(); }
-      else if(r.conflict){ setStatus('다른 곳에서 먼저 저장됨');
-        if(confirm('다른 창에서 먼저 저장한 내용이 있습니다.\n[확인] 내 화면 내용으로 덮어쓰기\n[취소] 최신 내용 불러오기 (내 변경은 사라짐)')) doSave(true); else loadLatest(); }
-      else setStatus('저장 실패: '+(r.error||''));
-    }).catch(e=>{ saving=false; dirty=true; setStatus('저장 실패: '+e.message); });
-  }
-  function loadLatest(){
-    setStatus('불러오는 중…');
-    api({action:'load'}).then(r=>{
-      if(r.html) document.getElementById('captureRoot').innerHTML=r.html;
-      curVersion=r.version; makeEditable();
-      setStatus(r.version?('저장됨 · '+r.savedAt):'아직 저장 전');
-    }).catch(e=>setStatus('불러오기 실패: '+e.message));
-  }
-  document.addEventListener('focusin',e=>{ const td=e.target.closest&&e.target.closest('#progTable td'); if(td) lastCell=td; });
-  function addRow(){
-    const t=document.getElementById('progTable'); if(!t) return;
-    const last=t.rows[t.rows.length-1]; const tr=last.cloneNode(true);
-    [...tr.cells].forEach((c,i)=>{ c.textContent=''; if(i===0) c.className='memo'; else if(c.classList.contains('s23')) c.classList.remove('s23'); });
-    tr.cells[1].textContent=String(t.rows.length); t.tBodies[0].appendChild(tr); makeEditable(); scheduleSave();
-  }
-  function delRow(){
-    if(!lastCell) return alert('지울 행의 칸을 먼저 누르세요.');
-    const tr=lastCell.parentElement; if(tr.classList.contains('head')) return;
-    if(!confirm('No. '+tr.cells[1].textContent+' 행을 지울까요?')) return;
-    tr.remove(); lastCell=null; scheduleSave();
-  }
-  document.addEventListener('input',e=>{ if(e.target.closest('#captureRoot')) scheduleSave(); });
-  window.addEventListener('beforeunload',e=>{ if(dirty||saving){ e.preventDefault(); e.returnValue=''; } });
-  loadLatest();
-</script></body></html>
+const API='https://script.google.com/macros/s/AKfycbyHAQCuAXyAOLr1A-9Eu1OScIJZenwZ7C0Lryd0Pg3rYQ3V5tPDj3bYCeHj1ogIK4VdHQ/exec';
+const PREVIEW=/[?&]preview/.test(location.search); // ?preview 로 열면 저장하지 않음(시험용)
+const STATUSES=['제작 예정','제작중','완료'];
+const STEP=['','진행중','완료'];
+const UPLOADS=['미진행','일부공개','공개'];
+const DEFAULT_NOTE='※ 제작기간은 촬영(또는 대본 전달)부터 제작 완료까지이며, 각 담당자가 대본을 쓰고 연습하고 자료를 준비한 시간은 포함하지 않았습니다.';
+
+let rows=[], note='', table=null, donut=null, gantt=null, view='table';
+let curVersion=0, saveTimer=null, saving=false, dirty=false;
+
+/* ---------- 저장 ---------- */
+function api(body){
+  return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+}
+function setStatus(m){ document.getElementById('saveStatus').textContent=m; }
+function payload(){ return JSON.stringify({v:2,rows:table?table.getData():rows,note:document.getElementById('note').textContent}); }
+function scheduleSave(){ refresh(); if(PREVIEW){ setStatus('미리보기(저장 안 함)'); return; } dirty=true; setStatus('저장 대기…'); clearTimeout(saveTimer); saveTimer=setTimeout(doSave,1200); }
+function doSave(force){
+  if(saving){ clearTimeout(saveTimer); saveTimer=setTimeout(doSave,800); return; }
+  saving=true; dirty=false; setStatus('저장 중…');
+  api({action:'save',html:payload(),baseVersion:curVersion,force:!!force}).then(r=>{
+    saving=false;
+    if(r.ok){ curVersion=r.version; setStatus('저장됨 · '+r.savedAt); if(dirty) scheduleSave(); }
+    else if(r.conflict){ setStatus('다른 곳에서 먼저 저장됨');
+      if(confirm('다른 창에서 먼저 저장한 내용이 있습니다.\n[확인] 내 화면 내용으로 덮어쓰기\n[취소] 최신 내용 불러오기 (내 변경은 사라짐)')) doSave(true); else loadLatest(); }
+    else setStatus('저장 실패: '+(r.error||''));
+  }).catch(e=>{ saving=false; dirty=true; setStatus('저장 실패: '+e.message); });
+}
+function loadLatest(){
+  setStatus('불러오는 중…');
+  api({action:'load'}).then(r=>{
+    const s=r.html||'';
+    if(s.trim().startsWith('{')){ const d=JSON.parse(s); rows=d.rows||[]; note=d.note||DEFAULT_NOTE; }
+    else { ({rows,note}=fromOldHtml(s)); }
+    curVersion=r.version;
+    document.getElementById('note').textContent=note;
+    if(table) table.replaceData(rows); else buildTable();
+    refresh();
+    setStatus(PREVIEW?'미리보기(저장 안 함)':(r.version?('저장됨 · '+r.savedAt):'아직 저장 전'));
+  }).catch(e=>setStatus('불러오기 실패: '+e.message));
+}
+
+/* 예전 형식(표 HTML 통째) → 행 데이터로 옮기기. 링크는 화면에 보이던 주소 기준 */
+function fromOldHtml(html){
+  const doc=new DOMParser().parseFromString('<div>'+html+'</div>','text/html');
+  const out=[]; const t=doc.getElementById('progTable');
+  if(t) [...t.rows].forEach(tr=>{
+    if(tr.classList.contains('head')) return;
+    const c=[...tr.cells].map(td=>td.textContent.trim());
+    if(!c.slice(2).some(Boolean)) return; // 빈 행 버림
+    const remark=c[14]||'';
+    out.push({id:uid(),no:+c[1]||out.length+1,status:c[2],type:c[3],reviewer:c[4],title:c[5],make:c[6],rev1:c[7],rev2:c[8],
+      progress:parseInt(c[9])||0,upload:c[10],start:guessStart(remark,c[11]),done:c[11],uploadDate:c[12],
+      url:(c[13]&&c[13]!=='-')?c[13]:'',remark,memo:c[15],flag:c[0]});
+  });
+  const n=doc.querySelector('.note');
+  return {rows:out,note:n?n.textContent.trim():DEFAULT_NOTE};
+}
+function guessStart(remark,done){ // 「촬영 6/21」「대본 전달 11/25」 → 날짜
+  const m=remark.match(/(\d{1,2})\/(\d{1,2})/); if(!m) return '';
+  const y=(done||'').slice(0,4)||String(new Date().getFullYear());
+  return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+}
+function uid(){ return Math.random().toString(36).slice(2,10); }
+
+/* ---------- 배지·도우미 ---------- */
+const stCls=s=>s==='완료'?'st-done':s==='제작중'||s==='진행중'?'st-doing':s?'st-plan':'';
+const upCls=s=>s==='공개'?'st-pub':s==='일부공개'?'st-unl':'st-none';
+const badge=(t,c)=>t?`<span class="badge-st ${c}">${esc(t)}</span>`:'';
+function esc(s){ return String(s??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+function ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m?m[1]:''; }
+function ytCell(u){ const id=ytId(u); if(!id) return esc(u);
+  return `<div class="yt"><img src="https://i.ytimg.com/vi/${id}/default.jpg" alt=""><a href="${esc(u)}" target="_blank" onclick="event.stopPropagation()">${id}</a></div>`; }
+
+/* ---------- 표 ---------- */
+function globalFilter(d,q){ q=(q||'').trim(); if(!q) return true;
+  return [d.title,d.type,d.reviewer,d.remark,d.memo].some(v=>String(v||'').includes(q)); }
+function buildTable(){
+  const list=v=>({editor:'list',editorParams:{values:v,clearable:true}});
+  table=new Tabulator('#grid',{
+    data:rows, index:'id', layout:'fitDataStretch', movableRows:true, selectableRows:true,
+    groupHeader:(v,c)=>`${esc(v||'(빈칸)')} <span style="color:#868e96;font-weight:400">${c}편</span>`,
+    rowFormatter:r=>r.getElement().classList.toggle('flagged',!!r.getData().flag),
+    columns:[
+      {rowHandle:true,formatter:'handle',headerSort:false,width:28,frozen:true},
+      {title:'No.',field:'no',width:56,hozAlign:'right',editor:'number',frozen:true},
+      {title:'영상 제목',field:'title',editor:'input',frozen:true,minWidth:180,formatter:c=>`<b>${esc(c.getValue())}</b>`},
+      {title:'구분',field:'status',...list(STATUSES),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      {title:'분류',field:'type',editor:'input',formatter:c=>c.getValue()==='AI'?badge('AI','st-ai'):esc(c.getValue())},
+      {title:'1차 검수자',field:'reviewer',editor:'input'},
+      {title:'제작',field:'make',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      {title:'1차 검수',field:'rev1',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      {title:'2차 검수',field:'rev2',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      {title:'진행률',field:'progress',width:120,editor:'number',editorParams:{min:0,max:100,step:10},
+        formatter:'progress',formatterParams:{min:0,max:100,legend:v=>v+'%',legendAlign:'center',
+          color:v=>v>=100?'#2fb344':v>=50?'#f59f00':'#adb5bd'}},
+      {title:'업로드',field:'upload',...list(UPLOADS),formatter:c=>badge(c.getValue(),upCls(c.getValue()))},
+      {title:'시작일',field:'start',editor:'date',hozAlign:'right'},
+      {title:'완료(예정)일',field:'done',editor:'date',hozAlign:'right'},
+      {title:'업로드(목표)일',field:'uploadDate',editor:'input',hozAlign:'right'},
+      {title:'유튜브',field:'url',editor:'input',minWidth:150,formatter:c=>ytCell(c.getValue())},
+      {title:'비고',field:'remark',editor:'textarea',formatter:'textarea',minWidth:220},
+      {title:'메모',field:'memo',editor:'textarea',formatter:'textarea',minWidth:150},
+      {title:'⚑ 강조 메모',field:'flag',editor:'textarea',formatter:'textarea',minWidth:150,cssClass:'text-danger'},
+    ],
+  });
+  table.on('dataProcessed',refresh);
+  table.on('cellEdited',scheduleSave);
+  table.on('rowMoved',()=>{ table.getRows().forEach((r,i)=>r.update({no:i+1})); scheduleSave(); });
+}
+function addRow(){ const d=table.getData();
+  table.addRow({id:uid(),no:d.length+1,status:'제작 예정',progress:0,upload:'미진행'},false).then(scheduleSave); }
+function delSelected(){ const s=table.getSelectedRows(); if(!s.length) return alert('지울 행을 먼저 눌러 선택하세요.');
+  if(!confirm(s.map(r=>r.getData().title||'(제목 없음)').join(', ')+'\n이 '+s.length+'편을 지울까요?')) return;
+  s.forEach(r=>r.delete()); scheduleSave(); }
+
+/* ---------- 숫자 카드 + 도넛 ---------- */
+function refresh(){
+  const d=table?table.getData():rows;
+  const n=s=>d.filter(r=>r.status===s).length, u=s=>d.filter(r=>r.upload===s).length, tot=d.length||1;
+  const card=(lbl,num,sub,color)=>`<div class="col-6 col-lg-3"><div class="card kpi"><div class="card-body">
+     <div class="lbl">${lbl}</div><div class="num" style="color:${color}">${num}<span style="font-size:14px">편</span></div><div class="sub">${sub}</div></div></div></div>`;
+  document.getElementById('kpis').innerHTML=
+    card('전체',d.length,`공개 ${u('공개')} · 일부공개 ${u('일부공개')} · 미진행 ${u('미진행')}`,'#1d273b')+
+    card('완료',n('완료'),`${(n('완료')/tot*100).toFixed(1)}%`,'#2fb344')+
+    card('제작중',n('제작중'),`${(n('제작중')/tot*100).toFixed(1)}%`,'#f59f00')+
+    card('제작 예정',n('제작 예정'),`${(n('제작 예정')/tot*100).toFixed(1)}%`,'#868e96');
+  const vals=STATUSES.map(n);
+  if(donut){ donut.data.datasets[0].data=vals; donut.update(); }
+  else donut=new Chart(document.getElementById('donut'),{type:'doughnut',
+    data:{labels:STATUSES,datasets:[{data:vals,backgroundColor:['#ced4da','#f59f00','#2fb344'],borderWidth:0}]},
+    options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:11}}}}}});
+  if(view==='kanban') renderKanban();
+  if(view==='gantt') renderGantt();
+}
+
+/* ---------- 칸반 ---------- */
+function renderKanban(){
+  const d=table.getData(), el=document.getElementById('kanban');
+  el.innerHTML=STATUSES.map(s=>{ const items=d.filter(r=>r.status===s);
+    return `<div class="kcol"><h3><span>${badge(s,stCls(s))}</span><span class="text-secondary">${items.length}</span></h3>
+      <div class="klist" data-s="${s}" style="min-height:150px">${items.map(r=>{ const id=ytId(r.url);
+        return `<div class="kcard ${r.flag?'flagged':''}" data-id="${r.id}">
+          <div class="t">${esc(r.no)}. ${esc(r.title)}</div>
+          <div class="m">${r.type==='AI'?badge('AI','st-ai')+' ':''}${esc(r.reviewer)} ${badge(r.upload,upCls(r.upload))}</div>
+          <div class="m">${r.done?'완료 '+esc(r.done):''}${r.uploadDate?' · 업로드 '+esc(r.uploadDate):''}</div>
+          ${r.flag?`<div class="m text-danger">⚑ ${esc(r.flag)}</div>`:''}
+          <div class="progress"><div class="progress-bar ${r.progress>=100?'bg-green':'bg-yellow'}" style="width:${+r.progress||0}%"></div></div>
+          ${id?`<a href="${esc(r.url)}" target="_blank"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt=""></a>`:''}
+        </div>`;}).join('')}</div></div>`; }).join('');
+  el.querySelectorAll('.klist').forEach(l=>new Sortable(l,{group:'k',animation:150,onAdd:e=>{
+    const row=table.getRow(e.item.dataset.id), s=e.to.dataset.s, up={status:s};
+    if(s==='완료') up.progress=100;
+    row.update(up).then(scheduleSave);
+  }}));
+}
+
+/* ---------- 일정표 ---------- */
+let gMode='Month';
+function ganttMode(m){ gMode=m; if(gantt) gantt.change_view_mode(m); }
+function renderGantt(){
+  const tasks=table.getData().filter(r=>r.start&&/^\d{4}-\d{2}-\d{2}$/.test(r.done||'')).map(r=>({
+    id:'t'+r.id,name:`${r.no}. ${r.title}${/^\d{4}-/.test(r.uploadDate||'')?'  ▶ '+r.uploadDate.slice(5):''}`,
+    start:r.start,end:r.done,progress:+r.progress||0,custom_class:r.status==='완료'?'g-done':'g-doing'}));
+  const svg=document.getElementById('gantt');
+  if(!tasks.length){ svg.outerHTML='<svg id="gantt"></svg>'; document.querySelector('.gantt-wrap').insertAdjacentHTML('afterbegin','<div class="empty">시작일·완료일이 있는 영상이 없습니다.</div>'); return; }
+  document.querySelectorAll('.gantt-wrap .empty').forEach(e=>e.remove());
+  svg.innerHTML='';
+  gantt=new Gantt('#gantt',tasks,{view_mode:gMode,language:'en',readonly:true,bar_height:22,padding:16,
+    custom_popup_html:t=>`<div style="padding:8px 10px;font-size:12px"><b>${esc(t.name)}</b><br>${t._start.toLocaleDateString('ko')} → ${new Date(t._end-1).toLocaleDateString('ko')}</div>`});
+}
+
+/* ---------- 탭 ---------- */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const a=e.target.closest('a'); if(!a) return; e.preventDefault();
+  document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('active',x===a));
+  view=a.dataset.v;
+  ['table','kanban','gantt'].forEach(v=>document.getElementById('v-'+v).hidden=v!==view);
+  document.getElementById('tableTools').style.visibility=view==='table'?'visible':'hidden';
+  if(view==='table') table.redraw(); else refresh();
+});
+document.getElementById('note').addEventListener('input',scheduleSave);
+window.addEventListener('beforeunload',e=>{ if(dirty||saving){ e.preventDefault(); e.returnValue=''; } });
+loadLatest();
+</script>
+<style>.gantt .bar-wrapper.g-done .bar{fill:#b2f2bb}.gantt .bar-wrapper.g-done .bar-progress{fill:#2fb344}
+.gantt .bar-wrapper.g-doing .bar{fill:#ffe8a1}.gantt .bar-wrapper.g-doing .bar-progress{fill:#f59f00}</style>
+</body></html>
