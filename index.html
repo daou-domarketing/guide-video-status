@@ -186,7 +186,7 @@ function mergeScripts(base,mine,theirs,preferTheirs){
   const pick=(b,m,t,label)=>{ if(m===t||m===b) return t; if(t===b) return m; clash.push(label); return preferTheirs?t:m; };
   const list=mergeOrder(base,mine,theirs).map(id=>{
     const b=by(base,id)||{},m=by(mine,id),t=by(theirs,id); if(!m||!t) return m||t;
-    const o={...t}; ['ep','title','status','folder'].forEach(k=>o[k]=pick(b[k],m[k],t[k],t.ep+'편 '+k));
+    const o={...t}; ['ep','title','status','folder','works'].forEach(k=>o[k]=pick(b[k],m[k],t[k],t.ep+'편 '+k));
     o.lines=mergeOrder(b.lines,m.lines,t.lines).map(lid=>{ const x=by(b.lines,lid)||{},y=by(m.lines,lid),z=by(t.lines,lid); if(!y||!z) return y||z;
       const l={...z}; ['chapter','text','screen','input','memo'].forEach(k=>l[k]=pick(x[k],y[k],z[k],t.ep+'편 '+lid)); return l; });
     return o; });
@@ -333,7 +333,7 @@ function importScript(s,force){ const i=scripts.findIndex(x=>x.id===s.id); // sc
 function fit(t){ t.style.height='auto'; t.style.height=t.scrollHeight+2+'px'; }
 const scLabel=x=>(x.ep?x.ep+'편 ':'')+(x.title||'(제목 없음)');
 function treeHtml(cur){
-  const item=x=>`<button class="sc-item ${x===cur?'active':''} ${x.lines.length?'':'none'}" data-id="${esc(x.id)}">${esc(scLabel(x))}<small>${x.lines.length?`${esc(x.status)} · ${x.lines.length}줄 · 약 ${scTime(x.lines)}`:'대본 없음'}</small></button>`;
+  const item=x=>`<button class="sc-item ${x===cur?'active':''} ${x.lines.length?'':'none'}" data-id="${esc(x.id)}">${esc(scLabel(x))}${x.works?' 🔗':''}<small>${x.lines.length?`${esc(x.status)} · ${x.lines.length}줄 · 약 ${scTime(x.lines)}`:'대본 없음'}</small></button>`;
   const known=folders.map(f=>f.id), rest=scripts.filter(x=>!known.includes(x.folder));
   return folders.map(f=>{ const it=scripts.filter(x=>x.folder===f.id);
     return `<details data-fd="${esc(f.id)}" ${scOpen[f.id]===false?'':'open'}><summary><span class="nm">${esc(f.name)}</span><button title="이 폴더에 대본 추가" data-t="new">＋</button><button title="폴더 이름 바꾸기" data-t="ren">✎</button><button title="빈 폴더 삭제" data-t="rm">✕</button></summary>${it.map(item).join('')||'<div class="sc-none">비어 있음</div>'}</details>`; }).join('')
@@ -350,6 +350,7 @@ function renderScript(){
      <select class="form-select" style="width:190px" data-f="folder" aria-label="폴더">${folders.some(f=>f.id===s.folder)?'':'<option value="">폴더 없음</option>'}${folders.map(f=>`<option value="${esc(f.id)}" ${f.id===s.folder?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
      <select class="form-select" style="width:130px" data-f="status" aria-label="대본 상태">${SC_ST.map(v=>`<option ${v===s.status?'selected':''}>${v}</option>`).join('')}</select>
      <span class="note m-0" id="scSum"></span><button class="btn btn-sm" data-t="delsc">대본 삭제</button></div>
+   <div class="sc-head"><span style="flex:0 0 64px;font-weight:600">웍스 링크</span><input class="form-control" style="font-size:13px;font-weight:400" data-f="works" value="${esc(s.works)}" placeholder="다우오피스 웍스 주소를 붙여 넣으세요" aria-label="웍스 링크"><a class="btn btn-sm" id="scWorks" target="_blank" rel="noopener">열기 ↗</a></div>
    <div class="note m-0">칸을 누르고 바로 고치면 자동 저장됩니다. 나레이션 · 화면(파란 글씨는 화면에 입력할 내용) · 메모 순서입니다. 의견은 노란 메모 칸에 적어 주세요.</div>`+
    s.lines.map((l,i)=>{ const h=l.chapter!==ch?`<div class="sc-ch">${esc(l.chapter)}</div>`:''; ch=l.chapter;
      return h+`<div class="sc-row" data-i="${i}"><div class="no">${i+1}</div>
@@ -361,6 +362,7 @@ function renderScript(){
   el.querySelectorAll('textarea').forEach(fit); scSum();
 }
 function scSum(){ const s=scCur(); if(!s) return;
+  const w=(s.works||'').trim(), a=document.getElementById('scWorks'); a.hidden=!/^https?:\/\//i.test(w); if(a.hidden) a.removeAttribute('href'); else a.href=w;
   document.getElementById('scSum').textContent=`${s.lines.length}줄 · ${s.lines.reduce((a,x)=>a+x.text.length,0).toLocaleString()}자 · 약 ${scTime(s.lines)}`;
   document.querySelectorAll('#v-script .sc-row').forEach(r=>r.querySelector('.len').textContent=`${s.lines[r.dataset.i].text.length}자`); }
 { const el=document.getElementById('v-script');
