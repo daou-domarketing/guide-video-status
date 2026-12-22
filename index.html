@@ -351,6 +351,7 @@ function renderScript(){
      <select class="form-select" style="width:130px" data-f="status" aria-label="대본 상태">${SC_ST.map(v=>`<option ${v===s.status?'selected':''}>${v}</option>`).join('')}</select>
      <span class="note m-0" id="scSum"></span><button class="btn btn-sm" data-t="delsc">대본 삭제</button></div>
    <div class="sc-head"><span style="flex:0 0 64px;font-weight:600">웍스 링크</span><input class="form-control" style="font-size:13px;font-weight:400" data-f="works" value="${esc(s.works)}" placeholder="다우오피스 웍스 주소를 붙여 넣으세요" aria-label="웍스 링크"><a class="btn btn-sm" id="scWorks" target="_blank" rel="noopener">열기 ↗</a></div>
+   <div class="sc-head"><span style="flex:0 0 64px;font-weight:600">텍스트</span><button class="btn btn-sm btn-primary" data-t="copy">나레이션 복사</button><button class="btn btn-sm" data-t="copyall">화면까지 복사</button><button class="btn btn-sm" data-t="txt">TXT 파일로 저장</button><span class="note m-0" id="scCopied" role="status"></span></div>
    <div class="note m-0">칸을 누르고 바로 고치면 자동 저장됩니다. 나레이션 · 화면(파란 글씨는 화면에 입력할 내용) · 메모 순서입니다. 의견은 노란 메모 칸에 적어 주세요.</div>`+
    s.lines.map((l,i)=>{ const h=l.chapter!==ch?`<div class="sc-ch">${esc(l.chapter)}</div>`:''; ch=l.chapter;
      return h+`<div class="sc-row" data-i="${i}"><div class="no">${i+1}</div>
@@ -361,6 +362,20 @@ function renderScript(){
    (s.lines.length?'':'<div class="empty">아직 대본이 없습니다.<br><button class="btn btn-sm mt-2" data-t="first">첫 줄 쓰기</button></div>'));
   el.querySelectorAll('textarea').forEach(fit); scSum();
 }
+function scText(s,full){ // 웍스에 붙여 넣을 글. 메모는 내부용이라 넣지 않는다
+  const f=folders.find(x=>x.id===s.folder), d=new Date(), p=n=>String(n).padStart(2,'0'); let ch=null;
+  const out=[`[${f?f.name+' ':''}${s.ep?s.ep+'편':''}] ${s.title}`,`${s.status} · ${s.lines.length}줄 · 약 ${scTime(s.lines)} · ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} 기준`];
+  s.lines.forEach((l,i)=>{ if(l.chapter!==ch){ ch=l.chapter; out.push('',`■ ${ch}`); }
+    out.push(`${i+1}. ${(l.text||'').trim()}`);
+    if(full){ const v=(l.screen||'').split('\n').map(x=>x.trim()).filter(Boolean).join(' → '), q=(l.input||'').trim().replace(/\n/g,' / ');
+      if(v) out.push(`   화면: ${v}`); if(q) out.push(`   입력: ${q}`); } });
+  return out.join('\r\n')+'\r\n'; }
+async function scExport(kind){ const s=scCur(), t=scText(s,kind!=='copy'), say=m=>{ const e=document.getElementById('scCopied'); e.textContent=m; clearTimeout(say.t); say.t=setTimeout(()=>e.textContent='',4000); };
+  if(!s.lines.length) return say('아직 대본이 없습니다');
+  if(kind==='txt'){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/plain;charset=utf-8'})); a.download=scLabel(s).replace(/[\\/:*?"<>|]/g,' ')+'.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); return say('저장했습니다'); }
+  try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const x=document.createElement('textarea'); x.value=t; document.body.append(x); x.select(); const k=document.execCommand('copy'); x.remove(); if(!k) return say('복사하지 못했습니다. TXT 파일로 저장해 주세요'); }
+  say('복사했습니다. 웍스에 붙여 넣으세요'); }
 function scSum(){ const s=scCur(); if(!s) return;
   const w=(s.works||'').trim(), a=document.getElementById('scWorks'); a.hidden=!/^https?:\/\//i.test(w); if(a.hidden) a.removeAttribute('href'); else a.href=w;
   document.getElementById('scSum').textContent=`${s.lines.length}줄 · ${s.lines.reduce((a,x)=>a+x.text.length,0).toLocaleString()}자 · 약 ${scTime(s.lines)}`;
@@ -379,7 +394,8 @@ function scSum(){ const s=scCur(); if(!s) return;
     if(b.dataset.o==='del'){ if(!confirm(`${i+1}번 줄을 지울까요?\n${L[i].text}`)) return; L.splice(i,1); }
     renderScript(); queueSave();
     if(b.dataset.o==='add') el.querySelector(`.sc-row[data-i="${i+1}"] .tx`).focus(); });
-  function treeAct(t,fid){ const f=folders.find(x=>x.id===fid), s=scCur();
+  function treeAct(t,fid){ if(['copy','copyall','txt'].includes(t)) return scExport(t);
+    const f=folders.find(x=>x.id===fid), s=scCur();
     if(t==='fd'){ const n=(prompt('새 폴더 이름','다우오피스 ')||'').trim(); if(!n) return; folders.push({id:'f'+uid(),name:n}); }
     if(t==='ren'){ const n=(prompt('폴더 이름',f.name)||'').trim(); if(!n) return; f.name=n; }
     if(t==='rm'){ if(scripts.some(x=>x.folder===fid)) return alert('안에 대본이 있는 폴더는 지울 수 없습니다. 먼저 다른 폴더로 옮겨 주세요.'); if(!confirm(`「${f.name}」 폴더를 지울까요?`)) return; folders=folders.filter(x=>x!==f); }
