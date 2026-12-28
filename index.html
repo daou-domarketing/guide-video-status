@@ -18,6 +18,9 @@ body{font-family:"Pretendard","Malgun Gothic",Roboto,Arial,sans-serif;font-size:
 .badge-st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:600;line-height:1.6;white-space:nowrap}
 .st-done{background:#d3f4e1;color:#11753c}.st-doing{background:#ffe8c7;color:#a25a00}.st-plan{background:#e6e9f0;color:#4a5568}
 .st-pub{background:#d8e8ff;color:#1554b5}.st-unl{background:#efe2ff;color:#6b2fb3}.st-none{background:#f1f3f5;color:#868e96}
+/* 드롭다운 아래 변경 날짜 */
+.hist{margin-top:3px;font-size:10.5px;line-height:1.4;color:#868e96;white-space:nowrap}
+.tabulator-tooltip{white-space:pre-line;font-size:12px}
 .st-ai{background:#fff0f6;color:#c2255c}
 .tabulator{font-size:12.5px;border:none;background:#fff}
 .tabulator .tabulator-header{background:#f3f6fa;border-bottom:1px solid #dde2e8}
@@ -225,11 +228,29 @@ function ytId(u){ const m=String(u||'').match(/(?:youtu\.be\/|v=|shorts\/)([\w-]
 function ytCell(u){ const id=ytId(u); if(!id) return esc(u);
   return `<div class="yt"><img src="https://i.ytimg.com/vi/${id}/default.jpg" alt=""><a href="${esc(u)}" target="_blank" onclick="event.stopPropagation()">${id}</a></div>`; }
 
+/* ---------- 변경 날짜 ---------- */
+// 행마다 hist:{필드:[{f:이전 값,v:바꾼 값,at:'YYYY-MM-DD HH:mm:ss'}]} 로 쌓는다. 칸에는 최근 3번, 마우스를 올리면 전부
+const HIST_FIELDS=['status','script1','script2','make','rev1','rev2','rev3','upload'], HIST_SHOW=3, HIST_FIX_MS=60000;
+function nowText(){ const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+function logChange(d,field,from,to){ from=from||''; to=to||''; if(from===to) return;
+  const all=d.hist||(d.hist={}), h=all[field]||(all[field]=[]), last=h[h.length-1];
+  if(last&&last.v===from&&last.f===to&&Date.now()-new Date(last.at.replace(' ','T'))<HIST_FIX_MS) h.pop(); // 잘못 눌러 1분 안에 되돌린 것은 남기지 않는다
+  else h.push({f:from,v:to,at:nowText()}); }
+// 바뀐 칸만 다시 그린다(행을 통째로 다시 그리면 편집 중인 칸이 끊긴다). 날짜 줄만큼 높아지니 행·표 높이도 다시 잰다
+function showHist(c){ const f=c.getField(), v=c.getValue(); c.getElement().innerHTML=badge(v,(f==='upload'?upCls:stCls)(v))+histHtml(c.getData(),f); c.getRow().normalizeHeight(); table.redraw(); }
+const histOf=(d,field)=>(d.hist&&d.hist[field])||[];
+function histHtml(d,field){ const h=histOf(d,field).slice(-HIST_SHOW), y=String(new Date().getFullYear());
+  return h.length?`<div class="hist">${h.map(x=>`${esc(x.v||'비움')} ${esc(x.at.startsWith(y)?x.at.slice(5,10):x.at.slice(2,10))}`).join('<br>')}</div>`:''; }
+function histText(d,field){ return histOf(d,field).map(x=>`${x.at.slice(0,16)}  ${x.f||'빈칸'} → ${x.v||'빈칸'}`).join('\n'); }
+
 /* ---------- 표 ---------- */
 function globalFilter(d,q){ q=(q||'').trim(); if(!q) return true;
   return [d.title,d.type,d.reviewer,d.remark,d.memo].some(v=>String(v||'').includes(q)); }
 function buildTable(){
-  const list=v=>({editor:'list',editorParams:{values:v,clearable:true}});
+  const stCol=(title,field,values,cls=stCls)=>({title,field,editor:'list',editorParams:{values,clearable:true},
+    formatter:c=>badge(c.getValue(),cls(c.getValue()))+histHtml(c.getData(),field),
+    tooltip:(e,c)=>histText(c.getData(),field)});
   table=new Tabulator('#grid',{
     data:rows, index:'id', layout:'fitDataStretch', movableRows:true, selectableRows:true,
     groupHeader:(v,c)=>`${esc(v||'(빈칸)')} <span style="color:#868e96;font-weight:400">${c}편</span>`,
@@ -238,16 +259,20 @@ function buildTable(){
       {rowHandle:true,formatter:'handle',headerSort:false,width:28,frozen:true},
       {title:'No.',field:'no',width:56,hozAlign:'right',editor:'number',frozen:true},
       {title:'영상 제목',field:'title',editor:'input',frozen:true,minWidth:180,formatter:c=>`<b>${esc(c.getValue())}</b>`},
-      {title:'구분',field:'status',...list(STATUSES),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      stCol('구분','status',STATUSES),
       {title:'분류',field:'type',editor:'input',formatter:c=>c.getValue()==='AI'?badge('AI','st-ai'):esc(c.getValue())},
       {title:'1차 검수자',field:'reviewer',editor:'input'},
-      {title:'제작',field:'make',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
-      {title:'1차 검수',field:'rev1',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
-      {title:'2차 검수',field:'rev2',...list(STEP),formatter:c=>badge(c.getValue(),stCls(c.getValue()))},
+      // make·rev1·rev2 는 예전 「제작·1차 검수·2차 검수」 칸. 값을 이어 쓰려고 필드 이름은 그대로 둔다
+      stCol('대본 작성','script1',STEP),
+      stCol('대본 확정','script2',STEP),
+      stCol('1차 제작','make',STEP),
+      stCol('1차 수정','rev1',STEP),
+      stCol('2차 수정','rev2',STEP),
+      stCol('3차 수정','rev3',STEP),
       {title:'진행률',field:'progress',width:120,editor:'number',editorParams:{min:0,max:100,step:10},
         formatter:'progress',formatterParams:{min:0,max:100,legend:v=>v+'%',legendAlign:'center',
           color:v=>v>=100?'#2fb344':v>=50?'#f59f00':'#adb5bd'}},
-      {title:'업로드',field:'upload',...list(UPLOADS),formatter:c=>badge(c.getValue(),upCls(c.getValue()))},
+      stCol('업로드','upload',UPLOADS,upCls),
       {title:'시작일',field:'start',editor:'date',hozAlign:'right'},
       {title:'완료(예정)일',field:'done',editor:'date',hozAlign:'right'},
       {title:'업로드(목표)일',field:'uploadDate',editor:'input',hozAlign:'right'},
@@ -258,7 +283,9 @@ function buildTable(){
     ],
   });
   table.on('dataProcessed',refresh);
-  table.on('cellEdited',scheduleSave);
+  table.on('cellEdited',c=>{ const f=c.getField();
+    if(HIST_FIELDS.includes(f)){ logChange(c.getData(),f,c.getOldValue(),c.getValue()); showHist(c); }
+    scheduleSave(); });
   table.on('rowMoved',()=>{ table.getRows().forEach((r,i)=>r.update({no:i+1})); scheduleSave(); });
 }
 function addRow(){ const d=table.getData();
@@ -304,6 +331,7 @@ function renderKanban(){
   el.querySelectorAll('.klist').forEach(l=>new Sortable(l,{group:'k',animation:150,onAdd:e=>{
     const row=table.getRow(e.item.dataset.id), s=e.to.dataset.s, up={status:s};
     if(s==='완료') up.progress=100;
+    logChange(row.getData(),'status',row.getData().status,s);
     row.update(up).then(scheduleSave);
   }}));
 }
@@ -414,7 +442,7 @@ document.getElementById('tabs').addEventListener('click',e=>{
   view=a.dataset.v;
   ['table','kanban','gantt','script'].forEach(v=>document.getElementById('v-'+v).hidden=v!==view);
   document.getElementById('tableTools').style.visibility=view==='table'?'visible':'hidden';
-  if(view==='table') table.redraw(); else if(view==='script') renderScript(); else refresh();
+  if(view==='table'){ table.redraw(); table.getRows().forEach(r=>r.normalizeHeight()); table.redraw(); } else if(view==='script') renderScript(); else refresh();
 });
 document.getElementById('note').addEventListener('input',scheduleSave);
 window.addEventListener('beforeunload',e=>{ if(dirty||saving){ e.preventDefault(); e.returnValue=''; } });
