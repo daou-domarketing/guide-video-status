@@ -20,6 +20,13 @@ body{font-family:"Pretendard","Malgun Gothic",Roboto,Arial,sans-serif;font-size:
 .st-pub{background:#d8e8ff;color:#1554b5}.st-unl{background:#efe2ff;color:#6b2fb3}.st-none{background:#f1f3f5;color:#868e96}
 /* 드롭다운 아래 변경 날짜 */
 .hist{margin-top:3px;font-size:10.5px;line-height:1.4;color:#868e96;white-space:nowrap}
+button.hist{display:block;border:none;background:none;padding:1px 3px;margin-left:-3px;text-align:left;border-radius:3px;cursor:pointer}
+button.hist:hover,button.hist:focus-visible{background:#e3effc;color:#1554b5}
+button.hist.none{color:#adb5bd} .tabulator-row:hover button.hist,.tabulator-row.tabulator-selected button.hist{color:#343a40}
+#histDlg{border:none;border-radius:8px;padding:16px 18px;width:400px;max-width:94vw;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#histDlg::backdrop{background:rgba(20,30,50,.3)}
+#histDlg h3{font-size:14px;margin:0 0 4px}
+.hrow{display:grid;grid-template-columns:1fr 1.3fr auto;gap:6px;margin-bottom:6px}
 .tabulator-tooltip{white-space:pre-line;font-size:12px}
 .st-ai{background:#fff0f6;color:#c2255c}
 .tabulator{font-size:12.5px;border:none;background:#fff}
@@ -103,6 +110,10 @@ body{font-family:"Pretendard","Malgun Gothic",Roboto,Arial,sans-serif;font-size:
       </div>
     </div>
   </div>
+  <dialog id="histDlg" aria-labelledby="histTitle"><form id="histForm"><h3 id="histTitle"></h3>
+    <div class="note mt-0 mb-2">가장 늦은 날짜의 값이 이 칸의 현재 값이 됩니다.</div>
+    <div id="histRows"></div>
+    <div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-sm me-auto" data-h="add">+ 기록 추가</button><button type="button" class="btn btn-sm" data-h="close">취소</button><button class="btn btn-sm btn-primary">저장</button></div></form></dialog>
   <p class="note" id="note" contenteditable="true"></p>
 </div>
 
@@ -235,14 +246,43 @@ function nowText(){ const d=new Date(), p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
 function logChange(d,field,from,to){ from=from||''; to=to||''; if(from===to) return;
   const all=d.hist||(d.hist={}), h=all[field]||(all[field]=[]), last=h[h.length-1];
-  if(last&&last.v===from&&last.f===to&&Date.now()-new Date(last.at.replace(' ','T'))<HIST_FIX_MS) h.pop(); // 잘못 눌러 1분 안에 되돌린 것은 남기지 않는다
+  if(last&&last.v===from&&last.f===to&&last.at.length>10&&Date.now()-new Date(last.at.replace(' ','T'))<HIST_FIX_MS) h.pop(); // 잘못 눌러 1분 안에 되돌린 것은 남기지 않는다
   else h.push({f:from,v:to,at:nowText()}); }
 // 바뀐 칸만 다시 그린다(행을 통째로 다시 그리면 편집 중인 칸이 끊긴다). 날짜 줄만큼 높아지니 행·표 높이도 다시 잰다
 function showHist(c){ const f=c.getField(), v=c.getValue(); c.getElement().innerHTML=badge(v,(f==='upload'?upCls:stCls)(v))+histHtml(c.getData(),f); c.getRow().normalizeHeight(); table.redraw(); }
 const histOf=(d,field)=>(d.hist&&d.hist[field])||[];
 function histHtml(d,field){ const h=histOf(d,field).slice(-HIST_SHOW), y=String(new Date().getFullYear());
-  return h.length?`<div class="hist">${h.map(x=>`${esc(x.v||'비움')} ${esc(x.at.startsWith(y)?x.at.slice(5,10):x.at.slice(2,10))}`).join('<br>')}</div>`:''; }
+  return `<button type="button" class="hist ${h.length?'':'none'}" data-hist="${field}" data-row="${esc(d.id)}" aria-label="날짜 지정·수정">${h.length?h.map(x=>`${esc(x.v||'비움')} ${esc(x.at.startsWith(y)?x.at.slice(5,10):x.at.slice(2,10))}`).join('<br>'):'+ 날짜'}</button>`; }
 function histText(d,field){ return histOf(d,field).map(x=>`${x.at.slice(0,16)}  ${x.f||'빈칸'} → ${x.v||'빈칸'}`).join('\n'); }
+
+/* 날짜 직접 지정: 칸 아래 날짜(또는 「+ 날짜」)를 누르면 열린다. 마지막 기록의 값이 그 칸의 값이 된다 */
+let histEdit=null;
+const histValues=f=>f==='status'?STATUSES:f==='upload'?UPLOADS:STEP.filter(Boolean);
+function histRow(x,values){ const el=document.createElement('div'); el.className='hrow'; el._x=x;
+  el.innerHTML=`<select class="form-select form-select-sm" aria-label="값">${[...values,''].map(v=>`<option value="${esc(v)}" ${v===x.v?'selected':''}>${esc(v||'빈칸')}</option>`).join('')}</select>
+    <input class="form-control form-control-sm" type="date" required max="9999-12-31" value="${esc(x.at.slice(0,10))}" aria-label="날짜"><button type="button" class="btn btn-sm" data-h="del" aria-label="기록 삭제">✕</button>`;
+  document.getElementById('histRows').append(el); }
+function openHist(id,field){ const row=table.getRow(id); if(!row) return; const d=row.getData(), h=histOf(d,field), vals=histValues(field);
+  histEdit={id,field}; document.getElementById('histRows').innerHTML='';
+  document.getElementById('histTitle').textContent=`${d.title||'(제목 없음)'} · ${table.getColumn(field).getDefinition().title}`;
+  if(h.length) h.forEach(x=>histRow(x,vals)); else histRow({v:d[field]||(STEP.includes(vals[1])?'완료':vals[0]),at:nowText().slice(0,10)},vals);
+  document.getElementById('histDlg').showModal(); }
+function saveHist(){ const {id,field}=histEdit, row=table.getRow(id); if(!row) return alert('이 영상이 표에서 없어졌습니다. 창을 닫고 다시 확인해 주세요.');
+  const d=row.getData(), first=histOf(d,field)[0];
+  const list=[...document.querySelectorAll('#histRows .hrow')].map(el=>{ const v=el.querySelector('select').value, day=el.querySelector('input').value;
+    return {src:el._x,v,at:el._x.at.slice(0,10)===day?el._x.at:day}; }).sort((a,b)=>a.at.slice(0,10).localeCompare(b.at.slice(0,10))); // 같은 날은 적힌 순서대로
+  const h=list.map((x,i)=>({f:i?list[i-1].v:(x.src===first&&first?first.f:''),v:x.v,at:x.at}));
+  const up={hist:{...(d.hist||{}),[field]:h}}; if(h.length) up[field]=h[h.length-1].v;
+  document.getElementById('histDlg').close();
+  row.update(up).then(()=>{ showHist(row.getCell(field)); scheduleSave(); }); }
+document.getElementById('histDlg').addEventListener('click',e=>{ const b=e.target.closest('[data-h]'); if(!b) return;
+  if(b.dataset.h==='del') b.closest('.hrow').remove();
+  if(b.dataset.h==='add') histRow({v:'완료',at:nowText().slice(0,10)},histValues(histEdit.field));
+  if(b.dataset.h==='close') document.getElementById('histDlg').close(); });
+document.getElementById('histForm').addEventListener('submit',e=>{ e.preventDefault(); saveHist(); });
+// 날짜를 누를 때 드롭다운이 열리거나 행이 선택되지 않게 표보다 먼저 가로챈다
+['mousedown','click'].forEach(t=>document.getElementById('grid').addEventListener(t,e=>{ const b=e.target.closest('[data-hist]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation(); if(t==='click') openHist(b.dataset.row,b.dataset.hist); },true));
 
 /* ---------- 표 ---------- */
 function globalFilter(d,q){ q=(q||'').trim(); if(!q) return true;
