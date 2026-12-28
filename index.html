@@ -125,7 +125,7 @@ button.hist.none{color:#adb5bd} .tabulator-row:hover button.hist,.tabulator-row.
 const API='https://script.google.com/macros/s/AKfycbyHAQCuAXyAOLr1A-9Eu1OScIJZenwZ7C0Lryd0Pg3rYQ3V5tPDj3bYCeHj1ogIK4VdHQ/exec';
 const PREVIEW=/[?&]preview/.test(location.search); // ?preview 로 열면 저장하지 않음(시험용)
 const STATUSES=['제작 예정','제작중','완료'];
-const STEP=['','진행중','완료'];
+const STEP=['','진행중','완료','해당 없음'];
 const UPLOADS=['미진행','일부공개','공개'];
 const DEFAULT_NOTE='※ 제작기간은 촬영(또는 대본 전달)부터 제작 완료까지이며, 각 담당자가 대본을 쓰고 연습하고 자료를 준비한 시간은 포함하지 않았습니다.';
 
@@ -231,7 +231,7 @@ function guessStart(remark,done){ // 「촬영 6/21」「대본 전달 11/25」 
 function uid(){ return Math.random().toString(36).slice(2,10); }
 
 /* ---------- 배지·도우미 ---------- */
-const stCls=s=>s==='완료'?'st-done':s==='제작중'||s==='진행중'?'st-doing':s?'st-plan':'';
+const stCls=s=>s==='완료'?'st-done':s==='제작중'||s==='진행중'?'st-doing':s==='해당 없음'?'st-none':s?'st-plan':'';
 const upCls=s=>s==='공개'?'st-pub':s==='일부공개'?'st-unl':'st-none';
 const badge=(t,c)=>t?`<span class="badge-st ${c}">${esc(t)}</span>`:'';
 function esc(s){ return String(s??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
@@ -288,7 +288,7 @@ document.getElementById('histForm').addEventListener('submit',e=>{ e.preventDefa
 function globalFilter(d,q){ q=(q||'').trim(); if(!q) return true;
   return [d.title,d.type,d.reviewer,d.remark,d.memo].some(v=>String(v||'').includes(q)); }
 function buildTable(){
-  const stCol=(title,field,values,cls=stCls)=>({title,field,editor:'list',editorParams:{values,clearable:true},
+  const stCol=(title,field,values,cls=stCls)=>({title,field,editor:'list',editorParams:{values:values.map(v=>({label:v||'비우기',value:v})),clearable:true},
     formatter:c=>badge(c.getValue(),cls(c.getValue()))+histHtml(c.getData(),field),
     tooltip:(e,c)=>histText(c.getData(),field)});
   table=new Tabulator('#grid',{
